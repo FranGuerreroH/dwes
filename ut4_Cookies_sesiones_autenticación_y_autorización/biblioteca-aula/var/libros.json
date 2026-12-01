@@ -1,14 +1,46 @@
 [
     {
-        "id": 7,
-        "titulo": "Dune"
-    },
-    {
         "id": 42,
         "titulo": "El hobbit"
     },
     {
         "id": 58,
         "titulo": "Solaris"
+    },
+    {
+        "id": 59,
+        "titulo": "El se\u00f1or de los anillos"
+    },
+    {
+        "id": 60,
+        "titulo": "La casa de Bernarda Alba"
+    },
+    {
+        "id": 61,
+        "titulo": "\u00a1Guardias, guardias!"
+    },
+    {
+        "id": 62,
+        "titulo": "El color de la magia"
+    },
+    {
+        "id": 63,
+        "titulo": "Musica Soul"
+    },
+    {
+        "id": 64,
+        "titulo": "Mitos Art\u00faricos"
+    },
+    {
+        "id": 65,
+        "titulo": "La leyenda dorada"
+    },
+    {
+        "id": 66,
+        "titulo": "Juliano el ap\u00f3stata"
+    },
+    {
+        "id": 67,
+        "titulo": "La historia interminable"
     }
 ]

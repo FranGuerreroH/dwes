@@ -11,6 +11,6 @@
         "nombre": "HoracioHemerecioFerm\u00edn",
         "correo": "bobobobobobo@donpatch.es",
         "passwordHash": "$2y$12$3l3e2WTZ8y0x0d\/FQP55fuwWrTZV7xeIKFeDcPIEYZL8\/g8YyR4nu", 
-        "rol": "ROLE_USER"
+        "rol": "ROLE_ADMIN"
     }
 ]

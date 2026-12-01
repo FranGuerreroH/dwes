@@ -17,11 +17,15 @@
             <a href="registro.php">Crear cuenta</a>
             <a href="login.php">Iniciar sesión</a>
         <?php else: ?>
-            <a href="cuenta.php">Mi cuenta</a>
-            <a href="crearLibro.php"> Crear Libro </a>
+            <a href="cuenta.php" style="border: solid grey; background-color: lightgrey; color: black;">Mi cuenta</a>
+            <a href="crearLibro.php" style="border: solid grey; background-color: lightgrey; color: black;"> Crear Libro </a>
             <form method="post"  action="logout.php">
                 <button>Cerrar sesión</button>
             </form>
+            <?php $permisos = new \App\Service\AuthorizationService(); ?>
+            <?php if ($permisos->puedeGestionarLibros($usuarioActual)): ?>
+                <a href="edicion.php" style="border: solid grey; background-color: lightgrey; color: black;">Gestión</a>
+            <?php endif; ?>
         <?php endif; ?>
     </nav>
 </header>

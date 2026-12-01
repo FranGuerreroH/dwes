@@ -47,9 +47,13 @@
 
             <?php endif; ?>
 
-            <form >
-                <button>Borrar Libro</button>
-            </form>
+            <?php if ($usuarioActual !== null): ?>
+                <form method="post" action="borrarLibro.php"
+                      onsubmit="return confirm('¿Seguro que quieres borrar este libro?');">
+                    <input type="hidden" name="id" value="<?= e((string) $libro->id) ?>">
+                    <button type="submit">Borrar Libro</button>
+                </form>
+            <?php endif; ?>
             
         <?php endforeach; ?>
     </ul>

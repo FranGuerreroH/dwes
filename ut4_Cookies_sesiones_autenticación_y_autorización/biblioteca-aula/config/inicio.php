@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-use App\Repository\{ArchivoJson, Catalogo, JsonUsuarioRepository};
+use App\Repository\{ArchivoJson, JsonLibroRepository, JsonUsuarioRepository};
 
 require dirname(__DIR__) . '/vendor/autoload.php';
 
 App\Soporte\iniciarSesion();
 
-$catalogo = new Catalogo(new ArchivoJson(dirname(__DIR__) . '/var/libros.json'));
+$catalogo = new JsonLibroRepository(new ArchivoJson(dirname(__DIR__) . '/var/libros.json'));
 
 $usuarios = new JsonUsuarioRepository(new ArchivoJson(dirname(__DIR__) . '/var/usuarios.json'));
 
