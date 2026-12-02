@@ -1,0 +1,33 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Inventario\Controlador;
+
+use Inventario\Repositorio\EquipoRepository;
+use Inventario\Soporte\Vista;
+
+final class ListadoControlador
+{
+    public function __construct(private readonly EquipoRepository $repositorio)
+    {
+    }
+
+    /** @param array<string, mixed> $consulta */
+    public function mostrar(array $consulta): void
+    {
+        $categoria = $consulta['categoria'] ?? 'audio';
+        $categorias = $this->repositorio->listarCategorias();
+
+        if (!is_string($categoria) || !array_key_exists($categoria, $categorias)) {
+            Vista::error(400, 'La categoría solicitada no es válida.');
+            return;
+        }
+
+        Vista::mostrar('listado', [
+            'categorias' => $categorias,
+            'categoria' => $categoria,
+            'equipos' => $this->repositorio->listarPorCategoria($categoria),
+        ]);
+    }
+}
