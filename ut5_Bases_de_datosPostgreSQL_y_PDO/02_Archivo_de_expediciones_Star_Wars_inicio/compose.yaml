@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: archivo_expediciones
+      POSTGRES_USER: archivo
+      POSTGRES_PASSWORD: archivo_local
+    ports:
+      - "127.0.0.1:5546:5432"
+    volumes:
+      - datos_archivo_expediciones:/var/lib/postgresql
+      - ./database/inicio:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "archivo", "-d", "archivo_expediciones"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  datos_archivo_expediciones:

@@ -1,0 +1,42 @@
+
+CREATE TABLE planetas (
+    id INTEGER PRIMARY KEY,
+    nombre VARCHAR(80) NOT NULL,
+);
+
+CREATE TABLE bases (
+    id         INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nombre     VARCHAR(80) NOT NULL,
+    planeta_id INTEGER NOT NULL FOREIGN KEY REFERENCES planetas(id,
+);
+
+CREATE TABLE facciones (
+    id     INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nombre VARCHAR(80) NOT NULL,
+);
+
+CREATE TABLE naves (
+    id     INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nombre VARCHAR(80) NOT NULL,
+);
+
+CREATE TABLE personajes (
+    id     INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nombre VARCHAR(80) NOT NULL,
+);
+
+CREATE TABLE expediciones (
+    id           INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nombre       VARCHAR(80) NOT NULL,
+    fecha_salida DATE NOT NULL,
+    base_id      INTEGER NOT NULL FOREIGN KEY REFERENCES bases(id),
+    faccion_id   INTEGER NOT NULL FOREIGN KEY REFERENCES facciones(id),
+    nave_id      INTEGER NOT NULL FOREIGN KEY REFERENCES naves(id),
+);
+
+CREATE TABLE participaciones (
+    expedicion_id INTEGER NOT NULL FOREIGN KEY REFERENCES expediciones(id),
+    personaje_id  INTEGER NOT NULL FOREIGN KEY REFERENCES personajes(id),
+    cometido      VARCHAR(80) PRIMARY KEY,
+);
+
