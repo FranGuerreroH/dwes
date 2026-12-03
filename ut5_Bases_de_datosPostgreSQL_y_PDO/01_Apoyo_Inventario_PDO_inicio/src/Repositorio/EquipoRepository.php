@@ -26,10 +26,10 @@ final class EquipoRepository
     public function listarPorCategoria(string $categoria): array
     {
         // TODO 04. Consultar el listado para una categoría y devolver las filas.
-        $consulta = $this->pdo->prepare('SELECT id, nombre FROM equipos WHERE categoria_codigo = ? ORDER BY nombre');
-        $consulta->execute([$categoria]);
+        $consulta = $this->pdo->prepare('SELECT id, nombre FROM equipos WHERE categoria_codigo = :categoria ORDER BY id');
+        $consulta->execute(['categoria' => $categoria]);
 
-        return $consulta->fetchAll(PDO::FETCH_ASSOC);
+        return $consulta->fetchAll();
     }
 
     public function buscarPorId(int $id): ?Equipo
@@ -45,10 +45,10 @@ final class EquipoRepository
                FROM equipos e
                INNER JOIN categorias c ON c.codigo = e.categoria_codigo
                INNER JOIN ubicaciones u ON u.id = e.ubicacion_id
-              WHERE e.id = ?'
+              WHERE e.id = :id'
         );
-        $consulta->execute([$id]);
-        $fila = $consulta->fetch(PDO::FETCH_ASSOC);
+        $consulta->execute(['id' => $id]);
+        $fila = $consulta->fetch();
 
         if (!$fila) {
             return null;

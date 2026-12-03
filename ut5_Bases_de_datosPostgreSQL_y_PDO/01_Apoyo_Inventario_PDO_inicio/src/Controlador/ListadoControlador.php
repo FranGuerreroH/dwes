@@ -16,10 +16,11 @@ final class ListadoControlador
     /** @param array<string, mixed> $consulta */
     public function mostrar(array $consulta): void
     {
+        // TODO 06. Validar la categoría, consultar el repositorio y mostrar la vista
         $categoria = $consulta['categoria'] ?? 'audio';
         $categorias = $this->repositorio->listarCategorias();
 
-        if (!is_string($categoria) || !array_key_exists($categoria, $categorias)) {
+        if (!is_string($categoria) || !isset($categoria, $categorias)) {
             Vista::error(400, 'La categoría solicitada no es válida.');
             return;
         }

@@ -24,6 +24,14 @@ final class ConnectionFactory
             $this->config['base']
         );
 
-        return new PDO($dsn, $this->config['usuario'], $this->config['contrasena']);    
+        return new PDO($dsn, 
+                       $this->config['usuario'], 
+                       $this->config['contrasena'], 
+        [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+        ]);    
+
     }
 }
