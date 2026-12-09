@@ -2,18 +2,19 @@
 
 declare(strict_types=1);
 
-use Archivo\Seguridad\Sesion;
+namespace Archivo\Seguridad;
+
 use Archivo\Soporte\Vista;
 
 final class Acceso
 {
-    public function __construct(private readonly PDO $pdo) {}
-
-    public function consultar(): bool
+    public static function consultar(): bool
     {
         if (Sesion::rol() === null) {
+            Vista::redirigir('/sesion.php');
             return false;
         }
+
         return true;
     }
 
@@ -24,9 +25,10 @@ final class Acceso
         }
 
         if (Sesion::rol() !== Sesion::GESTOR) {
-            Vista::error(403, 'Solo para usuarios gestores');
+            Vista::error(403, 'Solo el gestor puede realizar esta operación.');
             return false;
         }
+
         return true;
     }
 }

@@ -8,7 +8,7 @@ services:
     ports:
       - "127.0.0.1:5546:5432"
     volumes:
-      - datos_archivo_expediciones:/var/lib/postgresql
+      - datos_archivo_expediciones_v2:/var/lib/postgresql
       - ./database/inicio:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "archivo", "-d", "archivo_expediciones"]
@@ -17,4 +17,4 @@ services:
       retries: 20
 
 volumes:
-  datos_archivo_expediciones:
+  datos_archivo_expediciones_v2:
