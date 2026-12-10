@@ -3,9 +3,13 @@
 declare(strict_types=1);
 
 use Archivo\Seguridad\Sesion;
+use Dotenv\Dotenv;
 
+$raiz = dirname(__DIR__);
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
-Dotenv\Dotenv::createImmutable(dirname(__DIR__))->load();
 
+$dotenv = Dotenv::createImmutable($raiz);
+$dotenv->load();
+$dotenv->required(['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD'])->notEmpty();
 Sesion::iniciar();

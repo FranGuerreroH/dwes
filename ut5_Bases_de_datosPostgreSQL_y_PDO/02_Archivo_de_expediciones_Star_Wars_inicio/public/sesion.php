@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+namespace Archivo\Controlador;
+
 use Archivo\Controlador\SesionControlador;
 
 require dirname(__DIR__) . '/config/arranque.php';

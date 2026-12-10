@@ -10,6 +10,7 @@ $titulo = $datos['titulo'] ?? 'Archivo de Expediciones';
 $seccion = $seccion ?? '';
 $enlacesArchivo = [
     // Añade las secciones cuando hayas creado sus entradas en public.
+    'planetas' => 'Planetas',
 ];
 ?>
 <!doctype html>
