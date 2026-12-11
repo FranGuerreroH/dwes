@@ -1,14 +1,18 @@
 <?php
 
+use Archivo\Seguridad\Sesion;
 use function Archivo\Soporte\h;
 
 $seccion = 'inicio';
 require __DIR__ . '/cabecera.php';
 
 $areas = [
-    'planetas' => ['Planetas', 'Localiza las bases de cada planeta.', 'planetas.webp', ''],
+    'planetas' => ['Planetas', 'Consulta el catálogo de planetas.', 'planetas.webp', ''],
     'expediciones' => ['Expediciones', 'Consulta las salidas y su tripulación.', 'r2-d2.jpg', 'R2-D2'],
     'naves' => ['Naves', 'Recorre el catálogo de transportes.', 'halcon-milenario.jpg', 'El Halcón Milenario en un hangar'],
+    'bases' => ['Bases', 'Consulta las bases y en qué planeta se encuentran.', 'naves.webp', ''],
+    'facciones' => ['Facciones', 'Consulta las facciones de la galaxia.', 'expediciones.webp', ''],
+    'personajes' => ['Personajes', 'Consulta el catálogo de personajes.', 'grogu.jpg', 'Grogu'],
 ];
 ?>
 <section class="portada" aria-labelledby="titulo-archivo">
@@ -38,6 +42,9 @@ $areas = [
                     <?php endif; ?>
                 </h2>
                 <p><?= h($descripcion) ?></p>
+                <?php if ($ruta === 'planetas' && $rol === Sesion::GESTOR): ?>
+                    <p><a class="boton" href="/planetas.php?accion=nueva">Alta de planetas</a></p>
+                <?php endif; ?>
             </div>
         </article>
     <?php endforeach; ?>

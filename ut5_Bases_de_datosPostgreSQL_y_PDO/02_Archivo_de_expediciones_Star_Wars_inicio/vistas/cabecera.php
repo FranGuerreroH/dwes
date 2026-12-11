@@ -11,6 +11,9 @@ $seccion = $seccion ?? '';
 $enlacesArchivo = [
     // Añade las secciones cuando hayas creado sus entradas en public.
     'planetas' => 'Planetas',
+    'facciones' => 'Facciones',
+    'personajes' => 'Personajes',
+    'naves' => 'Naves',
 ];
 ?>
 <!doctype html>

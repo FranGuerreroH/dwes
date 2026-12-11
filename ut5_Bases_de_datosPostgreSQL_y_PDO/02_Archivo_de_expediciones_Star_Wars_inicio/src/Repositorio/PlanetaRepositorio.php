@@ -33,4 +33,18 @@ final class PlanetaRepositorio
 
         return (int) $consulta->fetchColumn();
     }
+
+    public function borrar(int $id): int
+    {
+        $consulta = $this->pdo->prepare('DELETE FROM planetas WHERE id = :id');
+        $consulta->execute(['id' => $id]);
+        return $consulta->rowCount();
+    }
+
+    public function actualizar(int $id, string $nombre): int
+    {
+        $consulta = $this->pdo->prepare('UPDATE planetas SET nombre = :nombre WHERE id = :id');
+        $consulta->execute(['id' => $id, 'nombre' => $nombre]);
+        return $consulta->rowCount();
+    }
 }

@@ -10,7 +10,7 @@ require dirname(__DIR__) . '/cabecera.php';
 ?>
 
 <?php if (Sesion::rol() === Sesion::GESTOR): ?>
-    <p><a class="boton" href="/planetas.php?accion=nueva">Alta de planeta</a></p>
+    <p><a class="boton" href="/planetas.php?accion=nueva">Alta de planetas</a></p>
 <?php endif; ?>
 
 <section class="panel">

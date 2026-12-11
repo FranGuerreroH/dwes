@@ -10,6 +10,7 @@ use Archivo\Seguridad\Acceso;
 use Archivo\Seguridad\Sesion;
 use Archivo\Soporte\Entrada;
 use Archivo\Soporte\Vista;
+use PDOException;
 
 final class PlanetasControlador
 {
@@ -29,6 +30,10 @@ final class PlanetasControlador
             $accion = $post['accion'] ?? null;
             if ($accion === 'crear') {
                 $this->crear($post);
+            } elseif ($accion === 'borrar') {
+                $this->borrar($post);
+            } elseif ($accion === 'actualizar') {
+                $this->actualizar($post);
             } else {
                 Vista::error(400, 'Acción no válida');
             }
@@ -49,6 +54,21 @@ final class PlanetasControlador
                 'titulo' => 'Alta de planeta',
                 'error' => null,
             ]);
+            return;
+        }
+
+        if (($consulta['accion'] ?? null) === 'editar') {
+            if (!Acceso::gestionar()) {
+                return;
+            }
+
+            $id = Entrada::id($consulta['id'] ?? null);
+            if ($id === null) {
+                Vista::error(400, 'El identificador del planeta no es válido.');
+                return;
+            }
+
+            $this->mostrarEdicion($id);
             return;
         }
 
@@ -96,6 +116,81 @@ final class PlanetasControlador
         $planetaRepositorio = new PlanetaRepositorio($pdo);
         $id = $planetaRepositorio->crear(['nombre' => $nombre]);
         Sesion::avisar('Planeta creado.');
+        Vista::redirigir('/planetas.php?id=' . $id);
+    }
+
+    private function borrar(array $post): void
+    {
+        $id = Entrada::id($post['id'] ?? null);
+        if ($id === null) {
+            Vista::error(400, 'El identificador del planeta no es válido.');
+            return;
+        }
+
+        $pdo = $this->factoria->crear();
+        $planetaRepositorio = new PlanetaRepositorio($pdo);
+
+        try {
+            $borrados = $planetaRepositorio->borrar($id);
+        } catch (PDOException $e) {
+            Vista::error(409, 'No se puede borrar el planeta porque tiene datos asociados.');
+            return;
+        }
+
+        if ($borrados === 0) {
+            Vista::error(404, 'No hay ningún planeta con ese id.');
+            return;
+        }
+
+        Sesion::avisar('Planeta borrado.');
+        Vista::redirigir('/planetas.php');
+    }
+
+
+    private function mostrarEdicion(mixed $id): void
+    {
+        $pdo = $this->factoria->crear();
+        $planetaRepositorio = new PlanetaRepositorio($pdo);
+        $planeta = $planetaRepositorio->buscar($id);
+
+        if ($planeta === null) {
+            Vista::error(404, 'No hay ningún planeta con ese id.');
+            return;
+        }
+
+        Vista::mostrar('planetas/formulario', [
+            'titulo' => 'Editar planeta',
+            'planeta' => $planeta,
+            'error' => null,
+        ]);
+    }
+
+    private function actualizar(array $post): void
+    {
+        $id = Entrada::id($post['id'] ?? null);
+        if ($id === null) {
+            Vista::error(400, 'El identificador del planeta no es válido.');
+            return;
+        }
+
+        $nombre = Entrada::texto($post['nombre'] ?? null);
+        if ($nombre === null) {
+            Vista::mostrar('planetas/formulario', [
+                'titulo' => 'Editar planeta',
+                'planeta' => ['id' => $id, 'nombre' => (string) ($post['nombre'] ?? '')],
+                'error' => 'El nombre es obligatorio y admite hasta 80 caracteres.',
+            ], 422);
+            return;
+        }
+
+        $pdo = $this->factoria->crear();
+        $planetaRepositorio = new PlanetaRepositorio($pdo);
+        if ($planetaRepositorio->actualizar($id, $nombre) === 0) {
+            Vista::error(404, 'No hay ningún planeta con ese id.');
+            return;
+        }
+
+        Sesion::avisar('Planeta actualizado.');
         Vista::redirigir('/planetas.php?id=' . $id);
     }
 }
