@@ -14,6 +14,8 @@ $enlacesArchivo = [
     'facciones' => 'Facciones',
     'personajes' => 'Personajes',
     'naves' => 'Naves',
+    'bases' => 'Bases',
+    'expediciones' => 'Expediciones'
 ];
 ?>
 <!doctype html>
