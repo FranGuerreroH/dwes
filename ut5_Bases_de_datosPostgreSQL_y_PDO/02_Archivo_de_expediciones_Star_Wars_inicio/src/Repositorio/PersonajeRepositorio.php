@@ -13,4 +13,14 @@ final class PersonajeRepositorio extends CatalogoRepositorio
     {
         return 'personajes';
     }
+
+    public function buscarPorNombre(string $nombre): array
+    {
+        $consulta = $this->pdo->prepare(
+            'SELECT id, nombre FROM personajes WHERE nombre ILIKE :nombre ORDER BY id'
+        );
+        $consulta->execute(['nombre' => '%' . $nombre . '%']);
+
+        return $consulta->fetchAll();
+    }
 }

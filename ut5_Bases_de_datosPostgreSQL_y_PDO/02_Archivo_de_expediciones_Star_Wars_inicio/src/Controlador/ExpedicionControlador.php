@@ -5,16 +5,15 @@ declare(strict_types=1);
 namespace Archivo\Controlador;
 
 use Archivo\Infraestructura\FactoriaPDO;
-
 use Archivo\Repositorio\BaseRepositorio;
 use Archivo\Repositorio\ExpedicionRepositorio;
-use Archivo\Repositorio\PlanetaRepositorio;
 use Archivo\Repositorio\FaccionRepositorio;
 use Archivo\Repositorio\NaveRepositorio;
-
+use Archivo\Repositorio\PersonajeRepositorio;
+use Archivo\Repositorio\PlanetaRepositorio;
 use Archivo\Seguridad\Acceso;
 use Archivo\Seguridad\Sesion;
-
+use Archivo\Servicio\ExpedicionServicio;
 use Archivo\Soporte\Entrada;
 use Archivo\Soporte\Vista;
 use PDOException;
@@ -36,11 +35,11 @@ final class ExpedicionControlador
 
             $accion = $post['accion'] ?? null;
             if ($accion === 'crear') {
-                $this->crear($post);
+                $this->guardar($post, false);
+            } elseif ($accion === 'actualizar') {
+                $this->guardar($post, true);
             } elseif ($accion === 'borrar') {
                 $this->borrar($post);
-            } elseif ($accion === 'actualizar') {
-                $this->actualizar($post);
             } else {
                 Vista::error(400, 'Acción no válida');
             }
@@ -57,16 +56,12 @@ final class ExpedicionControlador
                 return;
             }
 
-            $pdo = $this->factoria->crear();
-            $planetaRepositorio = new PlanetaRepositorio($pdo);
-
-            Vista::mostrar('expediciones/formulario', [
-                'titulo' => 'Alta de expedicion',
-                'planetas' => $planetaRepositorio->listar(),
-                'error' => null,
-            ]);
+            $this->mostrarFormulario('Alta de expedición', [], []);
             return;
         }
+
+        $pdo = $this->factoria->crear();
+        $expedicionRepositorio = new ExpedicionRepositorio($pdo);
 
         if (($consulta['accion'] ?? null) === 'editar') {
             if (!Acceso::gestionar()) {
@@ -75,16 +70,13 @@ final class ExpedicionControlador
 
             $id = Entrada::id($consulta['id'] ?? null);
             if ($id === null) {
-                Vista::error(400, 'El identificador de la expedicion no es válido.');
+                Vista::error(400, 'El identificador de la expedición no es válido.');
                 return;
             }
 
-            $this->mostrarEdicion($id);
+            $this->mostrarEdicion($id, $expedicionRepositorio);
             return;
         }
-
-        $pdo = $this->factoria->crear();
-        $expedicionRepositorio = new ExpedicionRepositorio($pdo);
 
         if (!isset($consulta['id'])) {
             $planetaId = null;
@@ -120,13 +112,13 @@ final class ExpedicionControlador
 
         $id = Entrada::id($consulta['id']);
         if ($id === null) {
-            Vista::error(400, 'El identificador de la expedicion no es válido.');
+            Vista::error(400, 'El identificador de la expedición no es válido.');
             return;
         }
 
         $expedicion = $expedicionRepositorio->buscar($id);
         if ($expedicion === null) {
-            Vista::error(404, 'No hay ninguna expedicion con ese id.');
+            Vista::error(404, 'No hay ninguna expedición con ese id.');
             return;
         }
 
@@ -137,142 +129,224 @@ final class ExpedicionControlador
         ]);
     }
 
-    private function crear(array $post): void
+    private function guardar(array $post, bool $edicion): void
     {
-        $nombre = Entrada::texto($post['nombre'] ?? null);
-        $planetaId = Entrada::id($post['planeta_id'] ?? null);
-
-        $pdo = $this->factoria->crear();
-        $planetaRepositorio = new PlanetaRepositorio($pdo);
-        $planetas = $planetaRepositorio->listar();
-        $base = [
-            'nombre' => is_string($post['nombre'] ?? null) ? $post['nombre'] : '',
-            'planeta_id' => $planetaId ?? '',
-        ];
-
-        if ($nombre === null) {
-            Vista::mostrar('expediciones/formulario', [
-                'titulo' => 'Alta de expedicion',
-                'base' => $base,
-                'planetas' => $planetas,
-                'error' => 'El nombre es obligatorio y admite hasta 80 caracteres.',
-            ], 422);
+        $id = $edicion ? Entrada::id($post['id'] ?? null) : null;
+        if ($edicion && $id === null) {
+            Vista::error(400, 'El identificador de la expedición no es válido.');
             return;
         }
 
-        if ($planetaId === null || $planetaRepositorio->buscar($planetaId) === null) {
-            Vista::mostrar('expediciones/formulario', [
-                'titulo' => 'Alta de expedicion',
-                'base' => $base,
-                'planetas' => $planetas,
-                'error' => 'Selecciona un planeta válido.',
-            ], 422);
+        $pdo = $this->factoria->crear();
+        $expedicionRepositorio = new ExpedicionRepositorio($pdo);
+        $expedicion = [
+            'id' => $id,
+            'nombre' => is_string($post['nombre'] ?? null) ? $post['nombre'] : '',
+            'fecha_salida' => is_string($post['fecha_salida'] ?? null) ? $post['fecha_salida'] : '',
+            'base_id' => Entrada::id($post['base_id'] ?? null) ?? '',
+            'faccion_id' => Entrada::id($post['faccion_id'] ?? null) ?? '',
+            'nave_id' => Entrada::id($post['nave_id'] ?? null) ?? '',
+        ];
+        $resultadoTripulacion = $this->leerParticipaciones(
+            array_key_exists('tripulacion', $post) ? $post['tripulacion'] : [],
+        );
+        $participaciones = $resultadoTripulacion['participaciones'];
+
+        if ($edicion && $expedicionRepositorio->buscar($id) === null) {
+            Vista::error(404, 'No hay ninguna expedición con ese id.');
             return;
+        }
+
+        $nombre = Entrada::texto($post['nombre'] ?? null);
+        $fechaSalida = Entrada::fecha($post['fecha_salida'] ?? null);
+        $baseId = Entrada::id($post['base_id'] ?? null);
+        $faccionId = Entrada::id($post['faccion_id'] ?? null);
+        $naveId = Entrada::id($post['nave_id'] ?? null);
+
+        $error = $resultadoTripulacion['error'];
+        if ($error === null && $nombre === null) {
+            $error = 'El nombre es obligatorio y admite hasta 80 caracteres.';
+        }
+        if ($error === null && $fechaSalida === null) {
+            $error = 'Selecciona una fecha de salida válida.';
         }
 
         $baseRepositorio = new BaseRepositorio($pdo);
-        $id = $baseRepositorio->crear([
+        $faccionRepositorio = new FaccionRepositorio($pdo);
+        $naveRepositorio = new NaveRepositorio($pdo);
+        $personajeRepositorio = new PersonajeRepositorio($pdo);
+
+        $baseValida = $baseId !== null && $baseRepositorio->buscar($baseId) !== null;
+        $faccionValida = $faccionId !== null && $faccionRepositorio->buscar($faccionId) !== null;
+        $naveValida = $naveId !== null && $naveRepositorio->buscar($naveId) !== null;
+
+        if ($error === null && !$baseValida) {
+            $error = 'Selecciona una base válida.';
+        }
+        if ($error === null && !$faccionValida) {
+            $error = 'Selecciona una facción válida.';
+        }
+        if ($error === null && !$naveValida) {
+            $error = 'Selecciona una nave válida.';
+        }
+
+        foreach ($participaciones as $participacion) {
+            if (
+                is_int($participacion['personaje_id'])
+                && $personajeRepositorio->buscar($participacion['personaje_id']) === null
+                && $error === null
+            ) {
+                $error = 'La tripulación contiene un personaje no válido.';
+            }
+        }
+
+        if ($error !== null) {
+            $this->mostrarFormulario(
+                $edicion ? 'Editar expedición' : 'Alta de expedición',
+                $expedicion,
+                $participaciones,
+                $error,
+            );
+            return;
+        }
+
+        $datos = [
             'nombre' => $nombre,
-            'planeta_id' => $planetaId,
-        ]);
-        Sesion::avisar('expedicion creada.');
-        Vista::redirigir('/expediciones.php?id=' . $id);
+            'fecha_salida' => $fechaSalida,
+            'base_id' => $baseId,
+            'faccion_id' => $faccionId,
+            'nave_id' => $naveId,
+            'participaciones' => $participaciones,
+        ];
+
+        $servicio = new ExpedicionServicio($pdo);
+        $idGuardado = $servicio->guardar($datos, $id);
+        if ($idGuardado === 0) {
+            Vista::error(404, 'No hay ninguna expedición con ese id.');
+            return;
+        }
+
+        if ($edicion) {
+            Sesion::avisar('expedición actualizada.');
+        } else {
+            Sesion::avisar('expedición creada.');
+        }
+
+        Vista::redirigir('/expediciones.php?id=' . $idGuardado);
+    }
+
+    private function leerParticipaciones(mixed $filas): array
+    {
+        if (!is_array($filas)) {
+            return ['participaciones' => [], 'error' => 'La tripulación enviada no es válida.'];
+        }
+
+        $participaciones = [];
+        $personajesVistos = [];
+        $error = null;
+        foreach ($filas as $fila) {
+            if (!is_array($fila)) {
+                $error = 'La tripulación contiene una fila no válida.';
+                continue;
+            }
+
+            $valorPersonaje = $fila['personaje_id'] ?? null;
+            $valorCometido = $fila['cometido'] ?? null;
+            $personajeId = Entrada::id($valorPersonaje);
+            $cometido = Entrada::texto($valorCometido);
+            if ($personajeId === null || $cometido === null) {
+                $error = 'Cada tripulante debe tener un personaje y un cometido de hasta 80 caracteres.';
+            } elseif (isset($personajesVistos[$personajeId])) {
+                $error = 'No se puede incluir al mismo personaje más de una vez.';
+            } else {
+                $personajesVistos[$personajeId] = true;
+            }
+
+            if ($personajeId === null || $cometido === null) {
+                $participaciones[] = [
+                    'personaje_id' => is_string($valorPersonaje) ? $valorPersonaje : '',
+                    'cometido' => is_string($valorCometido) ? $valorCometido : '',
+                ];
+                continue;
+            }
+
+            $participaciones[] = [
+                'personaje_id' => $personajeId,
+                'cometido' => $cometido,
+            ];
+        }
+
+        if ($participaciones === [] && $error === null) {
+            $error = 'Añade al menos un tripulante.';
+        }
+
+        return ['participaciones' => $participaciones, 'error' => $error];
+    }
+
+    private function mostrarFormulario(
+        string $titulo,
+        array $expedicion,
+        array $participaciones,
+        ?string $error = null,
+    ): void {
+        $pdo = $this->factoria->crear();
+        Vista::mostrar('expediciones/formulario', [
+            'titulo' => $titulo,
+            'expedicion' => $expedicion,
+            'bases' => (new BaseRepositorio($pdo))->listar(),
+            'facciones' => (new FaccionRepositorio($pdo))->listar(),
+            'naves' => (new NaveRepositorio($pdo))->listar(),
+            'personajes' => (new PersonajeRepositorio($pdo))->listar(),
+            'participaciones' => $participaciones,
+            'error' => $error,
+        ], $error === null ? 200 : 422);
+    }
+
+    private function mostrarEdicion(int $id, ExpedicionRepositorio $repositorio): void
+    {
+        $expedicion = $repositorio->buscar($id);
+        if ($expedicion === null) {
+            Vista::error(404, 'No hay ninguna expedición con ese id.');
+            return;
+        }
+
+        $participaciones = array_map(
+            static fn (array $participacion): array => [
+                'personaje_id' => $participacion['personaje_id'],
+                'cometido' => $participacion['cometido'],
+            ],
+            $repositorio->listarTripulacion($id),
+        );
+
+        $this->mostrarFormulario(
+            'Editar expedición',
+            $expedicion,
+            $participaciones,
+        );
     }
 
     private function borrar(array $post): void
     {
         $id = Entrada::id($post['id'] ?? null);
         if ($id === null) {
-            Vista::error(400, 'El identificador de la expedicion no es válido.');
+            Vista::error(400, 'El identificador de la expedición no es válido.');
             return;
         }
 
-        $pdo = $this->factoria->crear();
-        $baseRepositorio = new BaseRepositorio($pdo);
-
+        $servicio = new ExpedicionServicio($this->factoria->crear());
         try {
-            $borrados = $baseRepositorio->borrar($id);
-        } catch (PDOException $e) {
-            Vista::error(409, 'No se puede borrar la expedicion porque tiene datos asociados.');
+            $borrados = $servicio->borrar($id);
+        } catch (PDOException) {
+            Vista::error(409, 'No se puede borrar la expedición porque tiene datos asociados.');
             return;
         }
 
         if ($borrados === 0) {
-            Vista::error(404, 'No hay ninguna expedicion con ese id.');
+            Vista::error(404, 'No hay ninguna expedición con ese id.');
             return;
         }
 
-        Sesion::avisar('expedicion borrada.');
+        Sesion::avisar('expedición borrada.');
         Vista::redirigir('/expediciones.php');
-    }
-
-
-    private function mostrarEdicion(mixed $id): void
-    {
-        $pdo = $this->factoria->crear();
-        $baseRepositorio = new BaseRepositorio($pdo);
-        $base = $baseRepositorio->buscar($id);
-
-        if ($base === null) {
-            Vista::error(404, 'No hay ninguna expedicion con ese id.');
-            return;
-        }
-
-        $planetaRepositorio = new PlanetaRepositorio($pdo);
-        Vista::mostrar('expediciones/formulario', [
-            'titulo' => 'Editar expedicion',
-            'base' => $base,
-            'planetas' => $planetaRepositorio->listar(),
-            'error' => null,
-        ]);
-    }
-
-    private function actualizar(array $post): void
-    {
-        $id = Entrada::id($post['id'] ?? null);
-        if ($id === null) {
-            Vista::error(400, 'El identificador de la expedicion no es válido.');
-            return;
-        }
-
-        $nombre = Entrada::texto($post['nombre'] ?? null);
-        $planetaId = Entrada::id($post['planeta_id'] ?? null);
-        $pdo = $this->factoria->crear();
-        $planetaRepositorio = new PlanetaRepositorio($pdo);
-        $planetas = $planetaRepositorio->listar();
-        $base = [
-            'id' => $id,
-            'nombre' => is_string($post['nombre'] ?? null) ? $post['nombre'] : '',
-            'planeta_id' => $planetaId ?? '',
-        ];
-
-        if ($nombre === null) {
-            Vista::mostrar('expediciones/formulario', [
-                'titulo' => 'Editar expedicion',
-                'base' => $base,
-                'planetas' => $planetas,
-                'error' => 'El nombre es obligatorio y admite hasta 80 caracteres.',
-            ], 422);
-            return;
-        }
-
-        if ($planetaId === null || $planetaRepositorio->buscar($planetaId) === null) {
-            Vista::mostrar('expediciones/formulario', [
-                'titulo' => 'Editar expedicion',
-                'base' => $base,
-                'planetas' => $planetas,
-                'error' => 'Selecciona un planeta válido.',
-            ], 422);
-            return;
-        }
-
-        $baseRepositorio = new BaseRepositorio($pdo);
-        if ($baseRepositorio->actualizar($id, $nombre, $planetaId) === 0) {
-            Vista::error(404, 'No hay ninguna expedicion con ese id.');
-            return;
-        }
-
-        Sesion::avisar('expedicion actualizada.');
-        Vista::redirigir('/expediciones.php?id=' . $id);
     }
 }

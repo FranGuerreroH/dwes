@@ -14,8 +14,14 @@ require dirname(__DIR__) . '/cabecera.php';
 <?php endif; ?>
 
 <section class="panel">
+    <form action="/personajes.php" method="get">
+        <label for="nombre">Nombre</label>
+        <input type="search" id="nombre" name="nombre" value="<?= h($datos['nombre']) ?>">
+        <button type="submit">Buscar</button>
+    </form>
+
     <?php if ($datos['personajes'] === []): ?>
-        <p>No hay personajes registrados.</p>
+        <p><?= $datos['nombre'] === '' ? 'No hay personajes registrados.' : 'No hay personajes que coincidan con la búsqueda.' ?></p>
     <?php else: ?>
         <ul>
             <?php foreach ($datos['personajes'] as $personaje): ?>

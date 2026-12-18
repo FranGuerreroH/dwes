@@ -2,7 +2,6 @@
 
 use function Archivo\Soporte\h;
 
-// $personajes contiene filas con las claves id y nombre.
 ?>
 <fieldset data-tripulacion>
     <legend>Tripulación</legend>
@@ -25,6 +24,10 @@ use function Archivo\Soporte\h;
             <button type="button" data-quitar>Quitar tripulante</button>
         </div>
     </template>
+    <script type="application/json" data-participaciones><?= json_encode(
+        $participaciones,
+        JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR,
+    ) ?></script>
     <button type="button" data-anadir>Añadir tripulante</button>
     <noscript><p>Activa JavaScript para añadir la tripulación.</p></noscript>
 </fieldset>

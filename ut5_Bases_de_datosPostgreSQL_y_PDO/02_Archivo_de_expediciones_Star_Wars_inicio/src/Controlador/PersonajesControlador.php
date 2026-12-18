@@ -76,9 +76,18 @@ final class PersonajesControlador
         $personajeRepositorio = new PersonajeRepositorio($pdo);
 
         if (!isset($consulta['id'])) {
+            if (array_key_exists('nombre', $consulta) && !is_string($consulta['nombre'])) {
+                Vista::error(400, 'El nombre de búsqueda no es válido.');
+                return;
+            }
+
+            $nombre = trim($consulta['nombre'] ?? '');
             Vista::mostrar('personajes/listado', [
                 'titulo' => 'Personajes',
-                'personajes' => $personajeRepositorio->listar(),
+                'personajes' => $nombre === ''
+                    ? $personajeRepositorio->listar()
+                    : $personajeRepositorio->buscarPorNombre($nombre),
+                'nombre' => $nombre,
             ]);
             return;
         }

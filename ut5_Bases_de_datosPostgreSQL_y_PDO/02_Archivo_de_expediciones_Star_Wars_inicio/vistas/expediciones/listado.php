@@ -1,5 +1,6 @@
 <?php
 
+use Archivo\Seguridad\Sesion;
 use function Archivo\Soporte\h;
 
 $seccion = 'expediciones';
@@ -7,6 +8,10 @@ $seccion = 'expediciones';
 require dirname(__DIR__) . '/cabecera.php';
 
 ?>
+
+<?php if (Sesion::rol() === Sesion::GESTOR): ?>
+    <p><a class="boton" href="/expediciones.php?accion=nueva">Alta de expedición</a></p>
+<?php endif; ?>
 
 <section class="panel">
     <form action="/expediciones.php" method="get">

@@ -1,5 +1,6 @@
 <?php
 
+use Archivo\Seguridad\Sesion;
 use function Archivo\Soporte\h;
 
 $seccion = 'expediciones';
@@ -10,6 +11,10 @@ require dirname(__DIR__) . '/cabecera.php';
 ?>
 
 <section class="panel">
+    <?php if (Sesion::rol() === Sesion::GESTOR): ?>
+        <p><a class="boton" href="/expediciones.php?accion=editar&amp;id=<?= h($expedicion['id']) ?>">Editar</a></p>
+    <?php endif; ?>
+
     <p>Fecha de salida: <?= h($expedicion['fecha_salida']) ?></p>
     <p>Base: <?= h($expedicion['nombre_base']) ?></p>
     <p>Planeta: <?= h($expedicion['nombre_planeta']) ?></p>
