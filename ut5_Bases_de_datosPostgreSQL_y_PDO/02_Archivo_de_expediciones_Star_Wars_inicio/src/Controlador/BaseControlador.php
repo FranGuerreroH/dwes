@@ -6,6 +6,7 @@ namespace Archivo\Controlador;
 
 use Archivo\Infraestructura\FactoriaPDO;
 use Archivo\Repositorio\BaseRepositorio;
+use Archivo\Repositorio\PlanetaRepositorio;
 use Archivo\Seguridad\Acceso;
 use Archivo\Seguridad\Sesion;
 use Archivo\Soporte\Entrada;
@@ -50,8 +51,12 @@ final class BaseControlador
                 return;
             }
 
+            $pdo = $this->factoria->crear();
+            $planetaRepositorio = new PlanetaRepositorio($pdo);
+
             Vista::mostrar('bases/formulario', [
-                'titulo' => 'Alta de facción',
+                'titulo' => 'Alta de base',
+                'planetas' => $planetaRepositorio->listar(),
                 'error' => null,
             ]);
             return;
@@ -64,7 +69,7 @@ final class BaseControlador
 
             $id = Entrada::id($consulta['id'] ?? null);
             if ($id === null) {
-                Vista::error(400, 'El identificador de la facción no es válido.');
+                Vista::error(400, 'El identificador de la base no es válido.');
                 return;
             }
 
@@ -77,7 +82,7 @@ final class BaseControlador
 
         if (!isset($consulta['id'])) {
             Vista::mostrar('bases/listado', [
-                'titulo' => 'bases',
+                'titulo' => 'Bases',
                 'bases' => $baseRepositorio->listar(),
             ]);
             return;
@@ -85,13 +90,13 @@ final class BaseControlador
 
         $id = Entrada::id($consulta['id']);
         if ($id === null) {
-            Vista::error(400, 'El identificador de la facción no es válido.');
+            Vista::error(400, 'El identificador de la base no es válido.');
             return;
         }
 
         $base = $baseRepositorio->buscar($id);
         if ($base === null) {
-            Vista::error(404, 'No hay ninguna facción con ese id.');
+            Vista::error(404, 'No hay ninguna base con ese id.');
             return;
         }
 
@@ -104,18 +109,42 @@ final class BaseControlador
     private function crear(array $post): void
     {
         $nombre = Entrada::texto($post['nombre'] ?? null);
+        $planetaId = Entrada::id($post['planeta_id'] ?? null);
+
+        $pdo = $this->factoria->crear();
+        $planetaRepositorio = new PlanetaRepositorio($pdo);
+        $planetas = $planetaRepositorio->listar();
+        $base = [
+            'nombre' => is_string($post['nombre'] ?? null) ? $post['nombre'] : '',
+            'planeta_id' => $planetaId ?? '',
+        ];
+
         if ($nombre === null) {
             Vista::mostrar('bases/formulario', [
-                'titulo' => 'Alta de facción',
+                'titulo' => 'Alta de base',
+                'base' => $base,
+                'planetas' => $planetas,
                 'error' => 'El nombre es obligatorio y admite hasta 80 caracteres.',
             ], 422);
             return;
         }
 
-        $pdo = $this->factoria->crear();
+        if ($planetaId === null || $planetaRepositorio->buscar($planetaId) === null) {
+            Vista::mostrar('bases/formulario', [
+                'titulo' => 'Alta de base',
+                'base' => $base,
+                'planetas' => $planetas,
+                'error' => 'Selecciona un planeta válido.',
+            ], 422);
+            return;
+        }
+
         $baseRepositorio = new BaseRepositorio($pdo);
-        $id = $baseRepositorio->crear(['nombre' => $nombre]);
-        Sesion::avisar('Facción creada.');
+        $id = $baseRepositorio->crear([
+            'nombre' => $nombre,
+            'planeta_id' => $planetaId,
+        ]);
+        Sesion::avisar('base creada.');
         Vista::redirigir('/bases.php?id=' . $id);
     }
 
@@ -123,7 +152,7 @@ final class BaseControlador
     {
         $id = Entrada::id($post['id'] ?? null);
         if ($id === null) {
-            Vista::error(400, 'El identificador de la facción no es válido.');
+            Vista::error(400, 'El identificador de la base no es válido.');
             return;
         }
 
@@ -133,16 +162,16 @@ final class BaseControlador
         try {
             $borrados = $baseRepositorio->borrar($id);
         } catch (PDOException $e) {
-            Vista::error(409, 'No se puede borrar la facción porque tiene datos asociados.');
+            Vista::error(409, 'No se puede borrar la base porque tiene datos asociados.');
             return;
         }
 
         if ($borrados === 0) {
-            Vista::error(404, 'No hay ninguna facción con ese id.');
+            Vista::error(404, 'No hay ninguna base con ese id.');
             return;
         }
 
-        Sesion::avisar('Facción borrada.');
+        Sesion::avisar('base borrada.');
         Vista::redirigir('/bases.php');
     }
 
@@ -154,13 +183,15 @@ final class BaseControlador
         $base = $baseRepositorio->buscar($id);
 
         if ($base === null) {
-            Vista::error(404, 'No hay ninguna facción con ese id.');
+            Vista::error(404, 'No hay ninguna base con ese id.');
             return;
         }
 
+        $planetaRepositorio = new PlanetaRepositorio($pdo);
         Vista::mostrar('bases/formulario', [
-            'titulo' => 'Editar facción',
+            'titulo' => 'Editar base',
             'base' => $base,
+            'planetas' => $planetaRepositorio->listar(),
             'error' => null,
         ]);
     }
@@ -169,28 +200,48 @@ final class BaseControlador
     {
         $id = Entrada::id($post['id'] ?? null);
         if ($id === null) {
-            Vista::error(400, 'El identificador de la facción no es válido.');
+            Vista::error(400, 'El identificador de la base no es válido.');
             return;
         }
 
         $nombre = Entrada::texto($post['nombre'] ?? null);
+        $planetaId = Entrada::id($post['planeta_id'] ?? null);
+        $pdo = $this->factoria->crear();
+        $planetaRepositorio = new PlanetaRepositorio($pdo);
+        $planetas = $planetaRepositorio->listar();
+        $base = [
+            'id' => $id,
+            'nombre' => is_string($post['nombre'] ?? null) ? $post['nombre'] : '',
+            'planeta_id' => $planetaId ?? '',
+        ];
+
         if ($nombre === null) {
             Vista::mostrar('bases/formulario', [
-                'titulo' => 'Editar facción',
-                'base' => ['id' => $id, 'nombre' => (string) ($post['nombre'] ?? '')],
+                'titulo' => 'Editar base',
+                'base' => $base,
+                'planetas' => $planetas,
                 'error' => 'El nombre es obligatorio y admite hasta 80 caracteres.',
             ], 422);
             return;
         }
 
-        $pdo = $this->factoria->crear();
-        $baseRepositorio = new BaseRepositorio($pdo);
-        if ($baseRepositorio->actualizar($id, $nombre) === 0) {
-            Vista::error(404, 'No hay ninguna facción con ese id.');
+        if ($planetaId === null || $planetaRepositorio->buscar($planetaId) === null) {
+            Vista::mostrar('bases/formulario', [
+                'titulo' => 'Editar base',
+                'base' => $base,
+                'planetas' => $planetas,
+                'error' => 'Selecciona un planeta válido.',
+            ], 422);
             return;
         }
 
-        Sesion::avisar('Facción actualizada.');
+        $baseRepositorio = new BaseRepositorio($pdo);
+        if ($baseRepositorio->actualizar($id, $nombre, $planetaId) === 0) {
+            Vista::error(404, 'No hay ninguna base con ese id.');
+            return;
+        }
+
+        Sesion::avisar('base actualizada.');
         Vista::redirigir('/bases.php?id=' . $id);
     }
 }

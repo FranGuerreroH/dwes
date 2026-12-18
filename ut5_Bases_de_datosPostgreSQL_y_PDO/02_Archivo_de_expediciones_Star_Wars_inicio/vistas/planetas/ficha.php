@@ -24,6 +24,17 @@ require dirname(__DIR__) . '/cabecera.php';
         Planeta <?=  h($datos['planeta']['nombre']); ?>
         con ID <?=  h($datos['planeta']['id']); ?>
     </p>
+
+    <h2>Bases</h2>
+    <?php if ($datos['bases'] === []): ?>
+        <p>Este planeta no tiene bases registradas.</p>
+    <?php else: ?>
+        <ul>
+            <?php foreach ($datos['bases'] as $base): ?>
+                <li><?= h($base['nombre']) ?></li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
 </section>
 <p><a href="/planetas.php">Volver al listado</a></p>
 <?php require dirname(__DIR__) . '/pie.php'; ?>
