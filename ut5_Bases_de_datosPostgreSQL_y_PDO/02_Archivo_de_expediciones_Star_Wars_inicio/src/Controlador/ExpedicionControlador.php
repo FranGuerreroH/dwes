@@ -7,6 +7,7 @@ namespace Archivo\Controlador;
 use Archivo\Infraestructura\FactoriaPDO;
 
 use Archivo\Repositorio\BaseRepositorio;
+use Archivo\Repositorio\ExpedicionRepositorio;
 use Archivo\Repositorio\PlanetaRepositorio;
 use Archivo\Repositorio\FaccionRepositorio;
 use Archivo\Repositorio\NaveRepositorio;
@@ -83,12 +84,36 @@ final class ExpedicionControlador
         }
 
         $pdo = $this->factoria->crear();
-        $baseRepositorio = new BaseRepositorio($pdo);
+        $expedicionRepositorio = new ExpedicionRepositorio($pdo);
 
         if (!isset($consulta['id'])) {
+            $planetaId = null;
+            if (array_key_exists('planeta_id', $consulta) && $consulta['planeta_id'] !== '') {
+                $planetaId = Entrada::id($consulta['planeta_id']);
+                if ($planetaId === null) {
+                    Vista::error(400, 'El identificador del planeta no es válido.');
+                    return;
+                }
+            }
+
+            $faccionId = null;
+            if (array_key_exists('faccion_id', $consulta) && $consulta['faccion_id'] !== '') {
+                $faccionId = Entrada::id($consulta['faccion_id']);
+                if ($faccionId === null) {
+                    Vista::error(400, 'El identificador de la facción no es válido.');
+                    return;
+                }
+            }
+
+            $planetaRepositorio = new PlanetaRepositorio($pdo);
+            $faccionRepositorio = new FaccionRepositorio($pdo);
             Vista::mostrar('expediciones/listado', [
                 'titulo' => 'Expediciones',
-                'expediciones' => $baseRepositorio->listar(),
+                'expediciones' => $expedicionRepositorio->listar($planetaId, $faccionId),
+                'planetas' => $planetaRepositorio->listar(),
+                'facciones' => $faccionRepositorio->listar(),
+                'planeta_id' => $planetaId,
+                'faccion_id' => $faccionId,
             ]);
             return;
         }
@@ -99,15 +124,16 @@ final class ExpedicionControlador
             return;
         }
 
-        $base = $baseRepositorio->buscar($id);
-        if ($base === null) {
+        $expedicion = $expedicionRepositorio->buscar($id);
+        if ($expedicion === null) {
             Vista::error(404, 'No hay ninguna expedicion con ese id.');
             return;
         }
 
         Vista::mostrar('expediciones/ficha', [
-            'titulo' => $base['nombre'],
-            'base' => $base,
+            'titulo' => $expedicion['nombre'],
+            'expedicion' => $expedicion,
+            'tripulacion' => $expedicionRepositorio->listarTripulacion($id),
         ]);
     }
 
